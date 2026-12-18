@@ -1,5 +1,63 @@
 # Changelog
 
+## 3.0.0 (2026-12-18)
+
+The final form of the standard: a list of what to do and what not to do, with a `// don't` and a `// do` example for
+every rule that code can show (134 examples, each compiled on JDK 25 with `-Xlint:all -Werror`), and the rule prose cut
+to what changes what an agent writes or a reviewer reports. A major version: Findings, scopes and classes changed.
+
+- **New rules.** G-1.12 narrowing conversions are checked or clamped; G-4.9 a thread owner that dies says so and
+  refuses work; G-7.15 data handed to another thread is published safely, everywhere; G-11.9 an absence is asserted
+  after an event that orders it. Three more come from splitting rules that held clauses of two classes: G-8.6 (from
+  G-8.4), G-10.13 (from G-10.6), G-11.10 (from G-11.5). Every rule now has one class.
+- **Scope.** G-1.4, G-1.7, G-1.11, G-3.3, G-3.4 and G-3.5 bind everywhere the structure is used, not only on hot
+  paths. Test sources are never hot path. Conditions reworded: `worker pool`, `incremental parser` (on a named hot
+  path), `remote calls` (made or served, loopback included), `messaging` (across a process boundary),
+  `shared state across processes` (renamed from `shared state across nodes`), `facades`. G-9.2 binds under `facades`,
+  no longer under `configuration interface`.
+- **Cost rules bind where measured.** G-1.3, G-3.7 and G-10.7 are findings only where a profile or benchmark shows
+  the cost (G-13.10).
+- **Findings changed.** G-1.6 (`get` keeps the JDK contract of its name), G-3.6, G-4.2 (factories as well as
+  constructors), G-4.4 (a close that can free twice; a closed flag or nulled fields), G-5.7 (text from a child
+  process or peer; the contract exemption is in the Finding), G-6.5 (a stack only when the operation ends), G-7.2 (a
+  reader of a release-published reference through `VarHandle.get` is a plain read), G-7.6 (a timed `get` relied on
+  for its bound on a `ForkJoinPool` worker, fair `Semaphore`, locks, one deadline per close), G-7.7, G-7.11, G-9.2,
+  G-9.5, G-10.1 (bands, then the repository's member order), G-10.3, G-10.4, G-10.5 (`length()` only on
+  `CharSequence`, `tlXxx` for every static `ThreadLocal`), G-10.8 (every line within the line limit; the header only
+  where the Apply section names one), G-10.11 (static imports as one sorted group; a formatter that owns import order
+  holds), G-11.5, G-11.8, G-12.1, G-14.12, G-15.2 (a request has an attempt limit; a kept connection reconnects until
+  closed, with capped backoff and jitter), G-15.7 (on one host, a check-then-act on a shared file without an OS lock),
+  G-16.10 (a `var` with no right-hand side is reported).
+- **Checked by changed, no new findings.** G-1.3 and G-3.7 add measure (findings only where measured); G-10.4,
+  G-11.7, G-15.13 and G-16.11 are review only (no shipped check runs them).
+- **Checked by changed, new review findings.** G-10.10 and G-10.11 add review: a reviewer reports what the config
+  cannot.
+- **Scope narrowed.** G-14.12 applies only where the Apply section gives the operation a latency budget.
+- **Findings removed.** G-16.1 no longer reports a `default` branch over a sealed type: the compiler's exhaustiveness
+  check decides. G-16.2 keeps only the cast after a type test.
+- **Allowances.** G-3.2, G-4.3, G-5.3, G-7.7, G-9.4, G-10.2 (padding fields), G-13.12, G-14.1, G-14.2, G-15.1,
+  G-15.6, G-15.7, G-15.9, G-16.4 (a one-thread serial executor is not a pool).
+- **JDK claims corrected** against JDK 25: G-7.6 (a timed `CompletableFuture.get` on a `ForkJoinPool` worker first
+  runs the async tasks on that worker's own queue inline, awaited or not), G-7.2 (`VarHandle.get` is the plain mode
+  and has no ordering), G-11.5 (parties greater than CPUs - 1, not "2 CPUs or fewer"), G-16.9 (the `restricted` lint
+  reports each restricted call at compile time), G-2.1, G-2.3, G-1.7, G-16.12.
+- **Examples corrected.** G-11.5 (a worker's `Error` failed nothing), G-4.1 (closed flag per thread count), G-4.2 and
+  G-4.3 (the primary failure was lost; a reusable exception thrown again), G-4.5, G-4.7, G-4.9, G-7.9, G-11.6,
+  G-13.6, G-14.4, G-14.9, G-15.7, G-15.12 (an HTTP-date `Retry-After`; the caller's deadline), G-16.9, G-1.1 (`DOUBLE_NULL` is tested with `Double.isNaN`), G-3.3 (did not compile), G-1.5, G-5.1, G-7.3, G-16.13.
+- **Applying it.** The Apply section gains *member order*, *import order*, *hang limit* (total time, the budget
+  included) and *metrics*; a repository
+  follows the exact tag it names; a repository on an older JDK lists the rules its JDK cannot express. An audit with
+  no change, a line moved unchanged and a hot path named without its measurement are defined.
+- **Version policy.** A changed Finding, scope or class, or a config change that fails a build that passed, is a
+  major version. A new rule, a withdrawn rule or a new allowance is minor. A wording or example fix that changes no
+  verdict is a patch. 2.0.1 to 2.0.3 did not follow this: 2.0.2 changed G-2.1's Finding and 2.0.3 added an allowance
+  to G-11.6, both as patches. 2.0.4 is dated 2026-11-02 and was tagged on 2026-11-08.
+- **Tooling.** `config/checkstyle/checkstyle.xml`: `LineLength` for every line (`lineLimit`, default 120) and a check
+  for `import module`; it requires Checkstyle 14.3.0 or later. `tools/rules.py --check` also fails when the version
+  line differs from this file's first heading, when a rule id is missing from `tools/released-ids.txt`, on an empty
+  Finding and on a rule heading at the wrong level; `RULES.md` gains a `Lines` column. `tools/check_fixtures.py`
+  runs Checkstyle on `tools/checkstyle-fixtures/` in CI, and a tag must equal the version line.
+
 ## 2.0.4 (2026-11-02)
 
 - The version line of `STANDARD.md`, and with it the header of `RULES.md`, still read 2.0.1 at the 2.0.2 and 2.0.3

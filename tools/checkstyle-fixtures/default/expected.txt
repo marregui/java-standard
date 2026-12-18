@@ -1,0 +1,5 @@
+ImportsNoProjectBad.java:8:1: Extra separation in import group before 'dev.example.core.Engine' [CustomImportOrder]
+ImportsNoProjectBad.java:8:1: Wrong lexicographical order for 'dev.example.core.Engine' import. Should be before 'org.junit.jupiter.api.Test'. [CustomImportOrder]
+LineLengthBad.java:6: Line is longer than 120 characters (found 121). [LineLength]
+LineLengthBad.java:9: Line is longer than 120 characters (found 121). [LineLength]
+LineLengthBad.java:10: Line is longer than 120 characters (found 121). [LineLength]
